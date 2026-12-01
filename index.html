@@ -3205,10 +3205,11 @@ function calKeep(e){
     if(hr && !(pid && (hr.t ? pid === hr.t : clubOfEntrant(pid) === hr.c))) return false;
     if(!hr && !e.home) return false;
   }
-  if(f.team && !(e.home === f.team || e.away === f.team) && !(e.f && e.f.train && e.f.club && clubOfEntrant(f.team) === e.f.club)) return false;
+  var gen = e.kind === 'event' && !(e.f && e.f.train); /* p466 : un événement général (AG, tournoi…) concerne tout le monde */
+  if(!gen && f.team && !(e.home === f.team || e.away === f.team) && !(e.f && e.f.train && e.f.club && clubOfEntrant(f.team) === e.f.club)) return false;
   if(ui.calType && entryType(e) !== ui.calType) return false;
-  if(f.club && !(e.home && clubOfEntrant(e.home) === f.club) && !(e.away && clubOfEntrant(e.away) === f.club) && !(e.f && e.f.train && e.f.club === f.club)) return false;
-  if(f.champ && e.cid !== f.champ) return false;
+  if(!gen && f.club && !(e.home && clubOfEntrant(e.home) === f.club) && !(e.away && clubOfEntrant(e.away) === f.club) && !(e.f && e.f.train && e.f.club === f.club)) return false;
+  if(!gen && f.champ && e.cid !== f.champ) return false;
   var q = norm(ui.calQ);
   if(q){
     var hay = [e.title, e.place, e.home ? clubName(e.home) + ' ' + clubName(clubOfEntrant(e.home)) : '', e.away ? clubName(e.away) + ' ' + clubName(clubOfEntrant(e.away)) : '', e.ch ? e.ch.name : '', fmtDay(e.date), e.date].join(' ');
@@ -8715,7 +8716,7 @@ function sheetView(){
     if(!fe){ inner = '<h2>Événement introuvable</h2>'; }
     else if(fe.kind === 'event'){
       inner = '<h2>' + esc(fe.title) + (fe.f.train && clubById(fe.f.club) ? ' · ' + esc(clubById(fe.f.club).name) : '') + '</h2><p class="hint2" style="margin-top:4px">' + esc(fmtDay(fe.date)) + (fe.time ? ' à ' + esc(fe.time) : '') + '</p>' + placeRowHtml(fe, fEd) +
-        presSheetHtml(fe, isoOf(new Date())) + (fEd ? '<div class="btnrow"><button class="btn wide danger" data-act="fixDelAsk">Supprimer l\'événement</button></div>' : '');
+        presSheetHtml(fe, isoOf(new Date())) + (fEd ? '<div class="btnrow"><button class="btn wide" data-act="evEditOpen">Modifier l\'événement</button><button class="btn wide danger" data-act="fixDelAsk">Supprimer l\'événement</button></div>' : '');
     } else {
       var fPlay = '', fm = entryResult(fe), ctx = fe.kind === 'fixture' ? fe.ch.name : 'Amical';
       var fWho = (function(){ var w = DB.who(fe.f); return !!(w.created || w.updated); })();
@@ -8738,6 +8739,15 @@ function sheetView(){
       if(fDate && !fm) inner += '<div class="btnrow"><button class="btn wide" data-act="fixDateOpen">Modifier la date</button></div>';
       inner += fPlay;
     }
+  } else if(sh.kind === 'evedit'){
+    var ee = calEntry(sh.cid, sh.fid);
+    if(!ee || ee.kind !== 'event') inner = '<h2>Événement introuvable</h2><div class="btnrow"><button class="btn wide" data-act="fixBack">Retour</button></div>';
+    else inner = '<h2>Modifier l\'événement</h2>' +
+      '<label class="f" for="evet">Titre</label><input type="text" id="evet" autocomplete="off" value="' + esc(ee.f.title || '') + '">' +
+      '<label class="f" for="eved">Date</label><input type="date" id="eved" value="' + esc(ee.f.date || '') + '">' +
+      '<label class="f" for="evetm">Heure (facultatif)</label><input type="text" id="evetm" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="Ex. 18:30" value="' + esc(ee.f.time || '') + '">' +
+      '<label class="f" for="evep">Lieu (facultatif)</label><input type="text" id="evep" autocomplete="off" value="' + esc(ee.f.place || '') + '">' + sheetErr(sh) +
+      '<div class="btnrow"><button class="btn wide primary" data-act="evEditSave">Enregistrer</button><button class="btn wide" data-act="fixBack">Retour</button></div>';
   } else if(sh.kind === 'fixdate'){
     var de = calEntry(sh.cid, sh.fid);
     inner = '<h2>Modifier la date</h2><p class="hint2" style="margin-top:4px">' + (de && de.kind !== 'event' ? esc(clubName(de.home)) + ' – ' + esc(clubName(de.away)) : '') + '</p>';
@@ -9905,6 +9915,16 @@ document.addEventListener('click', function(e){
       var rp = calEntry(sh.cid, sh.fid);
       if(rp && !rp.f.locked){ rp.f.postponed = act === 'fixPost'; if(rp.f.postponed && !rp.f.origW && rp.f.date) rp.f.origW = weekStart(rp.f.date); save(); }
       ui.sheet = null; render(); break;
+    }
+    case 'evEditOpen': ui.sheet = { kind:'evedit', cid:sh.cid, fid:sh.fid, err:'', draft:{} }; render(); break;
+    case 'evEditSave': {
+      var ex = calEntry(sh.cid, sh.fid), et = document.getElementById('evet').value.trim(), edt = parseDate(document.getElementById('eved').value), etm = normTime(document.getElementById('evetm').value);
+      if(!ex || ex.kind !== 'event'){ ui.sheet = null; render(); break; }
+      if(!et){ sh.err = 'Saisissez un titre.'; render(); break; }
+      if(!edt){ sh.err = 'Choisissez une date.'; render(); break; }
+      if(etm === null){ sh.err = 'Heure non valide : écrivez par exemple 18:30 ou 18h30.'; render(); break; }
+      ex.f.title = et; ex.f.date = edt; ex.f.time = etm; ex.f.place = document.getElementById('evep').value.trim();
+      save(); ui.sheet = { kind:'fixture', cid:sh.cid, fid:sh.fid }; render(); break;
     }
     case 'fixDateOpen': ui.sheet = { kind:'fixdate', cid:sh.cid, fid:sh.fid, err:'', draft:{} }; render(); break;
     case 'dateValid': { var dv = calEntry(sh.cid, sh.fid); if(dv && dateValidOk(dv)){ dv.f.date = dv.date; if(dv.time) dv.f.time = dv.time; dv.f.dateOk = { by:meGet(), date:stamp() }; save(); toastShow('Date validée.'); } render(); break; }
