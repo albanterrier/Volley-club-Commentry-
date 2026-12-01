@@ -1513,7 +1513,7 @@ var SB = (function(){
           done(x); return one(i + 1);
         });
       }
-      return one(0).then(function(){ save(); if(rejected) return pull().then(function(){ return true; }); return true; });
+      return one(0).then(function(){ save(); if(rejected){ var rmsg = st.msg; return pull().then(function(){ try{ if(!ui.sheet){ ui.sheet = { kind:'info', title:'Modification refusée par le serveur', note:String(rmsg || '').replace('Le serveur a refusé une modification : ', '') + ' — La modification n\'a pas été enregistrée (elle a été retirée de l\'appli). Merci de transmettre ce message à l\'administrateur.' }; render(); } }catch(e){} return true; }); } return true; }); /* p465 */
     }).catch(function(){ st.msg = 'Hors ligne : les changements seront envoyés au retour du réseau.'; return false; });
   }
   /* Messagerie : S.msgs = [{id, scope, ref, author, body, annonce, entry, at, p}] (p = en attente d'envoi) ; S.sb.md = suppressions à envoyer */
@@ -4587,7 +4587,7 @@ function newEv(k){
 function calEntries(){
   var out = [];
   champs().forEach(function(ch){ ch.fixtures.forEach(function(f){ if(pairActive(ch, f.home, f.away)) out.push(calEntry(ch.id, f.id)); }); });
-  S.agenda.forEach(function(a){ if(inSeason(a.date) && (!a.train || trainVisible(a))) out.push(calEntry('', a.id)); });
+  S.agenda.forEach(function(a){ if((inSeason(a.date) || (a.kind === 'event' && !a.train && a.date > curSeason().fin)) && (!a.train || trainVisible(a))) out.push(calEntry('', a.id)); }); /* p463 : un événement (AG…) daté après la fin de saison reste visible */
   return out.sort(function(a, b){ return (a.date + a.time).localeCompare(b.date + b.time); });
 }
 function entryResult(e){
