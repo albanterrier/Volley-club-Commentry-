@@ -4603,6 +4603,9 @@ function setEntryResult(e, res){
   e.f.result = { hs:parseInt(r[0], 10), as:parseInt(r[1], 10), sets:null, source:'manual', ref:null };
   save();
 }
+function presReset(fid){ /* p467 : report ou changement de date/heure → les réponses de présence sont effacées */
+  try{ if(S.pres) delete S.pres[fid]; if(S.sb && S.sb.pq) S.sb.pq = S.sb.pq.filter(function(x){ return x.e !== fid; }); }catch(e){}
+}
 function clearEntryResult(e){
   if(e.kind === 'fixture') clearFixtureResult(e.ch, e.f);
   else if(e.kind === 'amical'){ e.f.result = null; save(); }
@@ -8019,6 +8022,7 @@ function msgEvSheet(sh){
   var l = calEntries().filter(function(e){
     if(e.date < today) return false;
     if(!cl) return true;
+    if(e.kind === 'event' && !(e.f && e.f.train)) return true; /* p467 : événement général (AG…) */
     return clubOfEntrant(e.home) === cl || clubOfEntrant(e.away) === cl || (e.f && e.f.train && e.f.club === cl);
   }).slice(0, 40);
   return '<h2>Lier à un événement</h2>' + (l.length ? '<div class="stack" style="gap:8px;max-height:55vh;overflow:auto">' + l.map(function(e){
@@ -9913,7 +9917,7 @@ document.addEventListener('click', function(e){
     case 'playFixture': startFixture(sh.cid, sh.fid); break;
     case 'fixPost': case 'fixUnpost': {
       var rp = calEntry(sh.cid, sh.fid);
-      if(rp && !rp.f.locked){ rp.f.postponed = act === 'fixPost'; if(rp.f.postponed && !rp.f.origW && rp.f.date) rp.f.origW = weekStart(rp.f.date); save(); }
+      if(rp && !rp.f.locked){ rp.f.postponed = act === 'fixPost'; if(rp.f.postponed && !rp.f.origW && rp.f.date) rp.f.origW = weekStart(rp.f.date); if(rp.f.postponed) presReset(sh.fid); save(); }
       ui.sheet = null; render(); break;
     }
     case 'evEditOpen': ui.sheet = { kind:'evedit', cid:sh.cid, fid:sh.fid, err:'', draft:{} }; render(); break;
@@ -9923,6 +9927,7 @@ document.addEventListener('click', function(e){
       if(!et){ sh.err = 'Saisissez un titre.'; render(); break; }
       if(!edt){ sh.err = 'Choisissez une date.'; render(); break; }
       if(etm === null){ sh.err = 'Heure non valide : écrivez par exemple 18:30 ou 18h30.'; render(); break; }
+      if(ex.f.date !== edt || (ex.f.time || '') !== (etm || '')) presReset(sh.fid);
       ex.f.title = et; ex.f.date = edt; ex.f.time = etm; ex.f.place = document.getElementById('evep').value.trim();
       save(); ui.sheet = { kind:'fixture', cid:sh.cid, fid:sh.fid }; render(); break;
     }
@@ -9932,12 +9937,12 @@ document.addEventListener('click', function(e){
       var rd = calEntry(sh.cid, sh.fid), dn = document.getElementById('fnewd').value, tn2 = normTime(document.getElementById('fnewt').value);
       if(!dn){ sh.err = 'Choisissez une date.'; render(); break; }
       if(tn2 === null){ sh.err = 'Heure non valide : écrivez par exemple 18:30 ou 18h30.'; render(); break; }
-      if(rd && !rd.f.locked && fixDateOk(rd)){ if(rd.f.postponed && !rd.f.origW && rd.f.date) rd.f.origW = weekStart(rd.f.date); rd.f.date = dn; rd.f.time = tn2; rd.f.postponed = false; rd.f.dateOk = { by:meGet(), date:stamp() }; save(); }
+      if(rd && !rd.f.locked && fixDateOk(rd)){ if(rd.f.date !== dn || (rd.f.time || '') !== (tn2 || '')) presReset(sh.fid); if(rd.f.postponed && !rd.f.origW && rd.f.date) rd.f.origW = weekStart(rd.f.date); rd.f.date = dn; rd.f.time = tn2; rd.f.postponed = false; rd.f.dateOk = { by:meGet(), date:stamp() }; save(); }
       ui.sheet = null; render(); break;
     }
     case 'fixResched': {
       var rs = calEntry(sh.cid, sh.fid), nd = document.getElementById('fnewd').value;
-      if(rs && !rs.f.locked && nd){ if(rs.f.postponed && !rs.f.origW && rs.f.date) rs.f.origW = weekStart(rs.f.date); rs.f.date = nd; rs.f.postponed = false; rs.f.dateOk = { by:meGet(), date:stamp() }; save(); }
+      if(rs && !rs.f.locked && nd){ if(rs.f.date !== nd) presReset(sh.fid); if(rs.f.postponed && !rs.f.origW && rs.f.date) rs.f.origW = weekStart(rs.f.date); rs.f.date = nd; rs.f.postponed = false; rs.f.dateOk = { by:meGet(), date:stamp() }; save(); }
       ui.sheet = null; render(); break;
     }
     case 'fixRes': {
