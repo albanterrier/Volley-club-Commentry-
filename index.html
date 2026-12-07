@@ -9937,12 +9937,12 @@ document.addEventListener('click', function(e){
       var rd = calEntry(sh.cid, sh.fid), dn = document.getElementById('fnewd').value, tn2 = normTime(document.getElementById('fnewt').value);
       if(!dn){ sh.err = 'Choisissez une date.'; render(); break; }
       if(tn2 === null){ sh.err = 'Heure non valide : écrivez par exemple 18:30 ou 18h30.'; render(); break; }
-      if(rd && !rd.f.locked && fixDateOk(rd)){ if(rd.f.date !== dn || (rd.f.time || '') !== (tn2 || '')) presReset(sh.fid); if(rd.f.postponed && !rd.f.origW && rd.f.date) rd.f.origW = weekStart(rd.f.date); rd.f.date = dn; rd.f.time = tn2; rd.f.postponed = false; rd.f.dateOk = { by:meGet(), date:stamp() }; save(); }
+      if(rd && !rd.f.locked && fixDateOk(rd)){ if(rd.f.date !== dn || (rd.f.time || '') !== (tn2 || '')) presReset(sh.fid); if(rd.kind === 'fixture' && !rd.f.origW && rd.f.date) rd.f.origW = weekStart(rd.f.date); /* p468 : un match reporté reste dans sa journée d'origine */ rd.f.date = dn; rd.f.time = tn2; rd.f.postponed = false; rd.f.dateOk = { by:meGet(), date:stamp() }; save(); }
       ui.sheet = null; render(); break;
     }
     case 'fixResched': {
       var rs = calEntry(sh.cid, sh.fid), nd = document.getElementById('fnewd').value;
-      if(rs && !rs.f.locked && nd){ if(rs.f.date !== nd) presReset(sh.fid); if(rs.f.postponed && !rs.f.origW && rs.f.date) rs.f.origW = weekStart(rs.f.date); rs.f.date = nd; rs.f.postponed = false; rs.f.dateOk = { by:meGet(), date:stamp() }; save(); }
+      if(rs && !rs.f.locked && nd){ if(rs.f.date !== nd) presReset(sh.fid); if(rs.kind === 'fixture' && !rs.f.origW && rs.f.date) rs.f.origW = weekStart(rs.f.date); rs.f.date = nd; rs.f.postponed = false; rs.f.dateOk = { by:meGet(), date:stamp() }; save(); }
       ui.sheet = null; render(); break;
     }
     case 'fixRes': {
