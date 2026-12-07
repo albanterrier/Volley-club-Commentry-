@@ -7624,7 +7624,7 @@ function fedCompute(ch, ms){
       if(RESULTS.indexOf(fs) < 0){ bad++; return; }
       if(!cur) list.push({ k:'add', fid:f.id, lab:lab, to:fs, from:'' });
       else if(cur.hs + '-' + cur.as !== fs){ list.push({ k:cur.source === 'manual' ? 'mod' : 'live', fid:f.id, lab:lab, to:fs, from:cur.hs + '-' + cur.as }); }
-    } else if(m.post && !f.postponed && !cur){ list.push({ k:'post', fid:f.id, lab:lab, to:'reporté', from:'' }); }
+    } else if(m.post && !f.postponed && !cur && !(f.origW && f.date && weekStart(f.date) !== f.origW)){ /* p470 : déjà reporté et replanifié dans l'appli → pas de proposition */ list.push({ k:'post', fid:f.id, lab:lab, to:'reporté', from:'' }); }
   });
   return { names:names, unm:unm, list:list, news:news, miss:miss, bad:bad };
 }
