@@ -8758,7 +8758,10 @@ function sheetView(){
     if(!de || de.kind === 'event' || !fixDateOk(de)) inner += '<p class="muted">Modification non autorisée.</p><div class="btnrow"><button class="btn wide" data-act="fixBack">Retour</button></div>';
     else inner += (de.postponed ? '<p class="hint2">Ce match est reporté : il ne compte pas dans le Jour de la semaine et reste à jouer. Saisissez la nouvelle date quand elle est connue.</p>' : '') +
       '<label class="f" for="fnewd">Date</label><input type="date" id="fnewd" value="' + esc(de.date) + '">' +
-      '<label class="f" for="fnewt">Heure (facultatif)</label><input type="text" id="fnewt" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="Ex. 18:30" value="' + esc(de.time || '') + '">' + sheetErr(sh) +
+      '<label class="f" for="fnewt">Heure (facultatif)</label><input type="text" id="fnewt" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="Ex. 18:30" value="' + esc(de.time || '') + '">' + (de.kind === 'fixture' ? (function(){ /* p469 : journée d'origine modifiable */
+        var cw = champWeeks(de.ch), cur = fxWeek(de.f), ks = Object.keys(cw); if(ks.indexOf(cur) < 0) ks.push(cur); ks.sort();
+        return '<label class="f" for="fnewo">Journée du championnat</label><select id="fnewo">' + ks.map(function(w){ return '<option value="' + esc(w) + '"' + (w === cur ? ' selected' : '') + '>' + (cw[w] ? 'Journée ' + cw[w] + ' · ' : '') + esc(weekLabel(w).replace('Semaine', 'semaine')) + '</option>'; }).join('') + '</select>';
+      })() : '') + sheetErr(sh) +
       '<div class="btnrow"><button class="btn wide primary" data-act="fixDate">' + (de.postponed ? 'Replanifier' : 'Enregistrer la date et l\'heure') + '</button>' +
       (de.postponed ? '<button class="btn wide" data-act="fixUnpost">Annuler le report</button>' : '<button class="btn wide" data-act="fixPost">Reporter ce match</button>') +
       '<button class="btn wide" data-act="fixBack">Retour</button></div>';
@@ -9937,7 +9940,7 @@ document.addEventListener('click', function(e){
       var rd = calEntry(sh.cid, sh.fid), dn = document.getElementById('fnewd').value, tn2 = normTime(document.getElementById('fnewt').value);
       if(!dn){ sh.err = 'Choisissez une date.'; render(); break; }
       if(tn2 === null){ sh.err = 'Heure non valide : écrivez par exemple 18:30 ou 18h30.'; render(); break; }
-      if(rd && !rd.f.locked && fixDateOk(rd)){ if(rd.f.date !== dn || (rd.f.time || '') !== (tn2 || '')) presReset(sh.fid); if(rd.kind === 'fixture' && !rd.f.origW && rd.f.date) rd.f.origW = weekStart(rd.f.date); /* p468 : un match reporté reste dans sa journée d'origine */ rd.f.date = dn; rd.f.time = tn2; rd.f.postponed = false; rd.f.dateOk = { by:meGet(), date:stamp() }; save(); }
+      if(rd && !rd.f.locked && fixDateOk(rd)){ if(rd.f.date !== dn || (rd.f.time || '') !== (tn2 || '')) presReset(sh.fid); if(rd.kind === 'fixture' && !rd.f.origW && rd.f.date) rd.f.origW = weekStart(rd.f.date); /* p468 : un match reporté reste dans sa journée d'origine */ rd.f.date = dn; rd.f.time = tn2; var so9 = document.getElementById('fnewo'); if(so9 && so9.value && rd.kind === 'fixture') rd.f.origW = so9.value; rd.f.postponed = false; rd.f.dateOk = { by:meGet(), date:stamp() }; save(); }
       ui.sheet = null; render(); break;
     }
     case 'fixResched': {
