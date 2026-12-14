@@ -8737,9 +8737,9 @@ function sheetView(){
       inner += msWatchBtn(fe) + h2hHtml(fe) + lastResHtml(fe) + officialsHtml(fe, fm, fLock) + presSheetHtml(fe, isoOf(new Date()), !!(fm || msLive(fe.fid)));
       if(fDate && !fm) inner += '<div class="btnrow"><button class="btn wide" data-act="fixDateOpen">Modifier la date</button></div>';
       inner += fPlay; /* p472 p473 : Modifier la date, Saisir ce match, puis le résultat direct */
-      if(fEd) inner += '<label class="f" for="fres">' + (fm ? 'Modifier le résultat' : 'Ou saisir directement le résultat') + ' (sets, côté ' + esc(clubName(fe.home)) + ')</label><select id="fres">' +
-        RESULTS.map(function(r){ return '<option value="' + r + '"' + (fm && (fm.hs + '-' + fm.as) === r ? ' selected' : '') + '>' + r.replace('-', ' – ') + '</option>'; }).join('') + '</select>' +
-        '<div class="btnrow"><button class="btn wide" data-act="fixRes">Enregistrer le résultat</button>' +
+      if(fEd) inner += '<label class="f" for="fres">' + (fm ? 'Modifier le résultat' : 'Ou saisir directement le résultat') + ' (sets, côté ' + esc(clubName(fe.home)) + ')</label><div class="fresrow" style="display:flex;gap:10px;align-items:stretch"><select id="fres" style="width:auto;flex:0 0 auto;min-width:0">' +
+        RESULTS.map(function(r){ return '<option value="' + r + '"' + (fm && (fm.hs + '-' + fm.as) === r ? ' selected' : '') + '>' + r.replace('-', ' – ') + '</option>'; }).join('') + '</select><button class="btn" style="flex:1;min-width:0" data-act="fixRes">Enregistrer le résultat</button></div>' + /* p474 */
+        '<div class="btnrow">' +
         (fm ? '<button class="btn wide" data-act="fixClearAsk">Effacer le résultat</button>' : '') +
         ((fDate && !fm) ? '' : '<button class="btn wide danger" data-act="fixDelAsk">Supprimer du calendrier</button>') + '</div>'; /* p471 */
     }
