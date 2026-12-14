@@ -8739,7 +8739,7 @@ function sheetView(){
         RESULTS.map(function(r){ return '<option value="' + r + '"' + (fm && (fm.hs + '-' + fm.as) === r ? ' selected' : '') + '>' + r.replace('-', ' – ') + '</option>'; }).join('') + '</select>' +
         '<div class="btnrow"><button class="btn wide" data-act="fixRes">Enregistrer le résultat</button>' +
         (fm ? '<button class="btn wide" data-act="fixClearAsk">Effacer le résultat</button>' : '') +
-        '<button class="btn wide danger" data-act="fixDelAsk">Supprimer du calendrier</button></div>';
+        ((fDate && !fm) ? '' : '<button class="btn wide danger" data-act="fixDelAsk">Supprimer du calendrier</button>') + '</div>'; /* p471 */
       if(fDate && !fm) inner += '<div class="btnrow"><button class="btn wide" data-act="fixDateOpen">Modifier la date</button></div>';
       inner += fPlay;
     }
@@ -8764,6 +8764,7 @@ function sheetView(){
       })() : '') + sheetErr(sh) +
       '<div class="btnrow"><button class="btn wide primary" data-act="fixDate">' + (de.postponed ? 'Replanifier' : 'Enregistrer la date et l\'heure') + '</button>' +
       (de.postponed ? '<button class="btn wide" data-act="fixUnpost">Annuler le report</button>' : '<button class="btn wide" data-act="fixPost">Reporter ce match</button>') +
+      '<button class="btn wide danger" data-act="fixDelAsk">Supprimer du calendrier</button>' +
       '<button class="btn wide" data-act="fixBack">Retour</button></div>';
   } else if(sh.kind === 'sblogin'){ inner = sbLoginSheet(sh);
   } else if(sh.kind === 'sbclaim'){ inner = sbClaimSheet(sh);
