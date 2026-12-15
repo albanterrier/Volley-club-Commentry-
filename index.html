@@ -840,7 +840,8 @@ header.top.hc{position:sticky}
 .clubhead .favstar .ic{width:26px;height:26px}
 .champtitle{position:relative;justify-content:center;margin:2px 0 4px;padding:0 40px}.champtitle .favstar{position:absolute;right:0}.champtitle h3{margin:0;text-align:center;font-size:1.35rem;font-family:var(--font-d)}
 .cups{display:grid;grid-template-columns:repeat(6,1fr) 30px;gap:6px;margin:8px 0 4px}
-.cupbtn{min-height:0;padding:6px 2px 4px;justify-content:center;flex-direction:column;gap:2px}
+.cupn{position:absolute;top:-6px;right:-3px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#e5484d;color:#fff;font:700 12px/20px var(--font-d,inherit);text-align:center;box-shadow:0 0 0 2px var(--bg)} /* p475 */
+.cupbtn{position:relative;overflow:visible;min-height:0;padding:6px 2px 4px;justify-content:center;flex-direction:column;gap:2px}
 .cuplb{display:block;font-size:.62rem;line-height:1;font-weight:700;letter-spacing:-.2px;white-space:nowrap}
 .cupbtn svg{width:100%;max-width:52px;height:auto;display:block}
 .cupbtn[aria-pressed=true]{border-color:var(--a);box-shadow:inset 0 0 0 2px var(--a);background:var(--surface2)}
@@ -7477,17 +7478,19 @@ function champLvlList(l){
     return (champIsFem(a.name) ? 1 : 0) - (champIsFem(b.name) ? 1 : 0) || a.name.localeCompare(b.name, 'fr');
   });
 }
+function fedCount(list){ var t = 0; if(fedIsAdmin()) list.forEach(function(c){ t += FED.n[c.id] || 0; }); return t; }
+function fedPastille(n){ return n ? '<span class="cupn" aria-label="' + n + ' à importer">' + n + '</span>' : ''; }
 function champCupsHtml(){
   var cur = curChamp(), cl = cur ? champLvl(cur.name) : 0;
   return '<div class="cups" role="group" aria-label="Niveau de championnat">' + CHAMP_LVLS.map(function(x){
     var n = champLvlList(x[0]).length;
-    return '<button class="btn cupbtn" data-act="champLvl" data-v="' + x[0] + '" aria-label="' + x[1] + '" title="' + x[1] + '" aria-pressed="' + (cl === x[0] ? 'true' : 'false') + '"' + (n ? '' : ' disabled') + '>' + CUPS[x[0]] + '<span class="cuplb" aria-hidden="true">' + CHAMP_ABBR[x[0]] + '</span></button>';
-  }).join('') + '<button class="btn cupbtn cupmore" data-act="champLvl" data-v="0" aria-label="Autres championnats" title="Autres championnats" aria-pressed="' + (cur && !cl ? 'true' : 'false') + '"' + (champLvlList(0).length ? '' : ' disabled') + '><span aria-hidden="true">&gt;</span></button></div>';
+    return '<button class="btn cupbtn" data-act="champLvl" data-v="' + x[0] + '" aria-label="' + x[1] + '" title="' + x[1] + '" aria-pressed="' + (cl === x[0] ? 'true' : 'false') + '"' + (n ? '' : ' disabled') + '>' + CUPS[x[0]] + '<span class="cuplb" aria-hidden="true">' + CHAMP_ABBR[x[0]] + '</span>' + fedPastille(fedCount(champLvlList(x[0]))) + '</button>';
+  }).join('') + '<button class="btn cupbtn cupmore" data-act="champLvl" data-v="0" aria-label="Autres championnats" title="Autres championnats" aria-pressed="' + (cur && !cl ? 'true' : 'false') + '"' + (champLvlList(0).length ? '' : ' disabled') + '><span aria-hidden="true">&gt;</span>' + fedPastille(fedCount(champLvlList(0))) + '</button></div>';
 }
 function champLvlSheet(sh){
   var l = champLvlList(sh.lvl), hasF = l.some(function(c){ return champIsFem(c.name); }), cur = curChamp();
   return '<h2>' + (sh.lvl ? esc(CHAMP_LVLS[sh.lvl - 1][1]) : 'Autres championnats') + '</h2><div class="stack" style="gap:8px">' + l.map(function(c){
-    return '<button class="btn wide' + (cur && cur.id === c.id ? ' primary' : '') + '" data-act="champLvlPick" data-cid="' + c.id + '">' + esc(c.name + (hasF && !champIsFem(c.name) ? ' (mixte)' : '')) + '</button>';
+    return '<button class="btn wide' + (cur && cur.id === c.id ? ' primary' : '') + '" data-act="champLvlPick" data-cid="' + c.id + '">' + esc(c.name + (hasF && !champIsFem(c.name) ? ' (mixte)' : '')) + (fedCount([c]) ? ' · ' + fedCount([c]) + ' à importer' : '') + '</button>';
   }).join('') + '</div><div class="btnrow"><button class="btn wide" data-act="closeSheet">Annuler</button></div>';
 }
 function champPick(id){ ui.edit = false; ui.champEdit = false; ui.champSel = id; ui.mm = { a:'', b:'', homeIs:'a', res:'3-0' }; ui.sheet = null; ui.msg = ''; render(); }
