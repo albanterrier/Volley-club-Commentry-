@@ -5648,6 +5648,7 @@ function prepInfo(e){
     if(me && c && (c.pl || []).some(function(p){ return p.mid === me; })){
       r.player = true;
       var L = c.lu && c.lu[1], at = L ? L.indexOf(me) : -1;
+      if(L && L.some(Boolean)) r.set1 = at >= 0 ? 'Set 1 : poste ' + (at + 1) : 'Set 1 : banc';
       r.you.push(at >= 0 ? 'Vous démarrez au poste ' + (at + 1) + ' au 1er set' : ((L && L.some(Boolean)) ? 'Vous démarrez sur le banc au 1er set' : 'Vous êtes dans la préparation (poste pas encore choisi)'));
     }
   });
@@ -5709,8 +5710,7 @@ function dayCardHtml(e, i, today){
   if(entryScoreOk(e)) btns += '<button class="btn primary" data-act="homePlay" data-cid="' + esc(e.cid) + '" data-fid="' + e.fid + '">Démarrer</button>';
   btns += pg.map(function(t){ return '<button class="btn" data-act="compoOpen" data-cid="' + esc(e.cid) + '" data-fid="' + e.fid + '" data-tid="' + esc(t) + '" data-back="match" aria-label="Préparer ' + esc(clubName(t)) + '">Préparer' + (pg.length > 1 ? ' ' + esc(clubName(t)) : '') + '</button>'; }).join('');
   var pale = !i.normal && !i.fol;
-  var yl = i.you.map(function(t){ return '<p class="youline" style="margin:8px 0 0;text-align:center">' + esc(t) + '</p>'; }).join(''), card = calRow(e, today);
-  if(yl) card = card.replace(/<\/div>$/, yl + '</div>');
+  var card; if(i.set1) ROLE_BAND[e.fid] = i.set1; try{ card = calRow(e, today); }finally{ delete ROLE_BAND[e.fid]; }
   return '<div class="mcw' + (pale ? ' pale' : '') + '">' + card + (btns ? '<div class="btnrow" style="margin:8px 0 0">' + btns + '</div>' : '') + '</div>';
 }
 function homeView0(){
@@ -7183,7 +7183,9 @@ function nmName(n){
   var m = String(n || '').match(/^(.*?)\s*(\([^()]*\))\s*$/);
   return m && m[1] ? esc(m[1]) + ' <span class="nmn">' + esc(m[2]) + '</span>' : esc(n || '');
 }
+var ROLE_BAND = {}; /* p477 : le jour J, un joueur placé dans la composition voit son poste (ou le banc) à la place de sa présence */
 function nmPres(e, today, base){
+  if(ROLE_BAND[e.fid]) return '<span class="' + (base || 'nmc-pr') + ' ok" style="display:flex;align-items:center;justify-content:center">' + esc(ROLE_BAND[e.fid]) + '</span>';
   if(!presCan(e, today)) return '';
   var st = (S.pres[e.fid] || {})[meGet()], n = presVisible(e) ? presInfo(e).p.length : null, cls, lab, aria;
   if(st === 'p'){ cls = ' ok'; lab = 'Présent' + (n === null ? '' : ' (' + n + ')'); aria = 'présent'; }
